@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ArcadeApp — Hello World</title>
+    <title>ArcadeApp</title>
     <style>
       body {
         font-family: system-ui, -apple-system, sans-serif;
@@ -24,15 +24,24 @@
     </style>
   </head>
   <body>
-    <h1>Hello World</h1>
-    <p>ArcadeApp web port running on Cloudflare Workers.</p>
+    <h1>ArcadeApp</h1>
+    <p>Cloudflare Workers + D1 (SQLite)</p>
     <p id="status">Checking <code>/api/health</code>...</p>
     <script>
       fetch("/api/health")
         .then((res) => res.json())
         .then((data) => {
-          document.getElementById("status").textContent =
-            "Worker API response: " + data.message;
+          const el = document.getElementById("status");
+          if (data.ok) {
+            el.textContent =
+              "D1 connected (" +
+              data.gamesCount +
+              " games, " +
+              data.eventsCount +
+              " events)";
+          } else {
+            el.textContent = "Status: " + (data.message || data.db || "error");
+          }
         })
         .catch(() => {
           document.getElementById("status").textContent =
