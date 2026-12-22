@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArcadeApp — Hello World</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 640px;
+        margin: 4rem auto;
+        padding: 0 1.25rem;
+        color: #111827;
+      }
+      code {
+        background: #f3f4f6;
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+      }
+      #status {
+        margin-top: 1rem;
+        color: #4b5563;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hello World</h1>
+    <p>ArcadeApp web port running on Cloudflare Workers.</p>
+    <p id="status">Checking <code>/api/health</code>...</p>
+    <script>
+      fetch("/api/health")
+        .then((res) => res.json())
+        .then((data) => {
+          document.getElementById("status").textContent =
+            "Worker API response: " + data.message;
+        })
+        .catch(() => {
+          document.getElementById("status").textContent =
+            "Could not reach /api/health";
+        });
+    </script>
+  </body>
+</html>
