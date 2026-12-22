@@ -7,19 +7,56 @@
     <style>
       body {
         font-family: system-ui, -apple-system, sans-serif;
-        max-width: 640px;
-        margin: 4rem auto;
+        max-width: 680px;
+        margin: 3rem auto;
         padding: 0 1.25rem;
         color: #111827;
+        line-height: 1.5;
       }
       code {
         background: #f3f4f6;
         padding: 0.15rem 0.4rem;
         border-radius: 4px;
       }
-      #status {
-        margin-top: 1rem;
-        color: #4b5563;
+      .card {
+        margin-top: 1.5rem;
+        padding: 1.25rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background: #fafafa;
+      }
+      textarea {
+        width: 100%;
+        min-height: 120px;
+        box-sizing: border-box;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
+        padding: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      .row {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+      }
+      button {
+        padding: 0.5rem 1rem;
+        border: 1px solid #2563eb;
+        background: #2563eb;
+        color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      #status,
+      #import-result {
+        color: #374151;
       }
     </style>
   </head>
@@ -27,11 +64,31 @@
     <h1>ArcadeApp</h1>
     <p>Cloudflare Workers + D1 (SQLite)</p>
     <p id="status">Checking <code>/api/health</code>...</p>
+
+    <div class="card">
+      <h2 style="margin-top: 0">Import <code>data2.txt</code></h2>
+      <p style="margin-bottom: 0.5rem">
+        Upload your iOS <code>data2.txt</code> export or paste its lines below.
+        Existing game + timestamp entries are deduplicated automatically.
+      </p>
+      <input type="file" id="file-input" accept=".txt,.csv,text/plain" />
+      <textarea
+        id="paste-input"
+        placeholder="Game Name,12345,2026-01-01T12:00:00Z"
+      ></textarea>
+      <div class="row">
+        <button id="import-btn" type="button">Import to D1</button>
+        <a href="/api/export">Download current export (<code>data2.txt</code>)</a>
+      </div>
+      <p id="import-result"></p>
+    </div>
+
     <script>
-      fetch("/api/health")
-        .then((res) => res.json())
-        .then((data) => {
-          const el = document.getElementById("status");
+      async function refreshHealth() {
+        const el = document.getElementById("status");
+        try {
+          const res = await fetch("/api/health");
+          const data = await res.json();
           if (data.ok) {
             el.textContent =
               "D1 connected (" +
@@ -42,11 +99,60 @@
           } else {
             el.textContent = "Status: " + (data.message || data.db || "error");
           }
-        })
-        .catch(() => {
-          document.getElementById("status").textContent =
-            "Could not reach /api/health";
-        });
+        } catch {
+          el.textContent = "Could not reach /api/health";
+        }
+      }
+
+      document.getElementById("file-input").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        document.getElementById("paste-input").value = await file.text();
+      });
+
+      document.getElementById("import-btn").addEventListener("click", async () => {
+        const btn = document.getElementById("import-btn");
+        const resultEl = document.getElementById("import-result");
+        const text = document.getElementById("paste-input").value;
+        if (!text.trim()) {
+          resultEl.textContent = "Select data2.txt or paste data first.";
+          return;
+        }
+
+        btn.disabled = true;
+        resultEl.textContent = "Importing...";
+        try {
+          const res = await fetch("/api/import", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            resultEl.textContent =
+              "Imported! Created: " +
+              data.created +
+              ", Updated: " +
+              data.updated +
+              ", Unchanged: " +
+              data.unchanged +
+              ". Total in DB: " +
+              data.gamesCount +
+              " games, " +
+              data.eventsCount +
+              " events.";
+            await refreshHealth();
+          } else {
+            resultEl.textContent = "Import failed: " + (data.error || "unknown error");
+          }
+        } catch (err) {
+          resultEl.textContent = "Import request failed: " + err;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      refreshHealth();
     </script>
   </body>
 </html>
