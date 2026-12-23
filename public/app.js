@@ -38,6 +38,7 @@ const dateInput = document.getElementById("date-input");
 const scoreSubmitBtn = document.getElementById("score-submit-btn");
 const scoreCancelBtn = document.getElementById("score-cancel-btn");
 const scoreDeleteBtn = document.getElementById("score-delete-btn");
+const refreshBtn = document.getElementById("refresh-btn");
 
 const filterPillButtons = Array.from(document.querySelectorAll(".filter-pill"));
 const autoCycleBtn = document.getElementById("auto-cycle-btn");
@@ -72,6 +73,20 @@ function showBanner(el, message, isError = false) {
   el.textContent = message;
   el.classList.toggle("error", isError);
   el.classList.remove("hidden");
+}
+
+async function forceRefresh() {
+  if ("caches" in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    } catch (_) {
+      // Cache API can be unavailable (e.g. private browsing); ignore.
+    }
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set("_refresh", String(Date.now()));
+  window.location.replace(url.toString());
 }
 
 function getIndentClass(mostRecentScoreTime) {
@@ -525,6 +540,8 @@ async function deleteGame(game) {
 }
 
 // Event listeners
+refreshBtn.addEventListener("click", forceRefresh);
+
 backBtn.addEventListener("click", () => {
   stopCycleTimer();
   appLayoutEl.classList.remove("mobile-detail-open");

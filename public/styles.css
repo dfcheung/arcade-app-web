@@ -94,9 +94,19 @@ body {
 }
 
 .master-topbar .toolbar-actions {
-  width: 100%;
   justify-content: flex-end;
   flex-wrap: nowrap;
+}
+
+.icon-btn {
+  padding: 0.36rem 0.5rem;
+  line-height: 1;
+}
+
+.icon-btn svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
 }
 
 button,
@@ -502,6 +512,10 @@ button:disabled {
 
   .master-pane {
     border-right: none;
+  }
+
+  .master-topbar .toolbar-actions {
+    flex-wrap: wrap;
   }
 
   .app-layout:not(.mobile-detail-open) .detail-pane {

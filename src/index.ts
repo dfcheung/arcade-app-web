@@ -488,6 +488,19 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    if (
+      request.method === "GET" &&
+      (assetResponse.headers.get("content-type") ?? "").includes("text/html")
+    ) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("Cache-Control", "no-store");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
+    return assetResponse;
   },
 };
