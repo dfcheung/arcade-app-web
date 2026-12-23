@@ -3,34 +3,107 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>All Games — ArcadeApp</title>
+    <title>ArcadeApp</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="topbar-left">
-          <h1>All Games</h1>
-          <span id="summary-pill" class="summary-pill">Loading...</span>
+    <div id="app-layout" class="app-layout">
+      <section class="master-pane">
+        <header class="topbar">
+          <div class="topbar-left">
+            <h1>All Games</h1>
+            <span id="summary-pill" class="summary-pill">Loading...</span>
+          </div>
+          <div class="toolbar-actions">
+            <button id="edit-btn" type="button">Edit</button>
+            <button id="import-open-btn" type="button">Import</button>
+            <a class="btn-link" href="/api/export">Export</a>
+            <button id="new-game-btn" class="primary" type="button">+ New</button>
+          </div>
+        </header>
+
+        <div id="status-banner" class="status-banner hidden"></div>
+
+        <ul id="games-list" class="games-list"></ul>
+
+        <footer class="legend">
+          <span><span class="legend-dot" style="background: #2563eb"></span>High score &lt; 7d</span>
+          <span><span class="legend-dot" style="background: #374151"></span>High score &lt; 90d</span>
+          <span><span class="legend-dot" style="background: #9ca3af"></span>High score 90d+</span>
+          <span>Indent = last played</span>
+        </footer>
+      </section>
+
+      <section class="detail-pane">
+        <div id="detail-placeholder" class="detail-placeholder">
+          Select a game to view and record scores.
         </div>
-        <div class="toolbar-actions">
-          <button id="edit-btn" type="button">Edit</button>
-          <button id="import-open-btn" type="button">Import</button>
-          <a class="btn-link" href="/api/export">Export</a>
-          <button id="new-game-btn" class="primary" type="button">+ New Game</button>
+
+        <div id="detail-content" class="detail-content hidden">
+          <header class="topbar">
+            <div class="topbar-left">
+              <button id="back-btn" class="back-btn" type="button">← Games</button>
+              <h2 id="detail-title">Game</h2>
+              <span id="detail-count" class="summary-pill"></span>
+            </div>
+            <div class="toolbar-actions">
+              <button id="rename-game-btn" type="button">Rename</button>
+              <button id="delete-game-btn" class="danger" type="button">Delete</button>
+            </div>
+          </header>
+
+          <div class="detail-controls">
+            <form id="score-form" class="score-editor-row">
+              <input
+                id="score-input"
+                class="score-input"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="Score"
+                required
+              />
+              <input
+                id="date-input"
+                class="date-input"
+                type="datetime-local"
+                title="Optional custom date/time (defaults to now)"
+              />
+              <button id="score-submit-btn" class="primary" type="submit">Add</button>
+              <button id="score-cancel-btn" class="hidden" type="button">Cancel</button>
+              <button id="score-delete-btn" class="danger hidden" type="button">Delete Score</button>
+            </form>
+
+            <div class="filter-row">
+              <div id="filter-pills" class="filter-pills">
+                <button type="button" class="filter-pill" data-filter="all">All Time</button>
+                <button type="button" class="filter-pill" data-filter="1y">1 Year</button>
+                <button type="button" class="filter-pill" data-filter="ytd">YTD</button>
+                <button type="button" class="filter-pill" data-filter="1m">1 Month</button>
+              </div>
+              <button id="auto-cycle-btn" class="auto-cycle-btn auto-on" type="button">
+                Auto: ON
+              </button>
+            </div>
+          </div>
+
+          <div id="detail-banner" class="status-banner hidden"></div>
+
+          <div class="scores-stage">
+            <canvas id="stat-canvas" class="stat-canvas"></canvas>
+            <div id="scores-scroll" class="scores-scroll">
+              <ul id="scores-list" class="scores-list"></ul>
+            </div>
+          </div>
+
+          <footer class="legend">
+            <span><span class="legend-dot" style="background: #2563eb"></span>Most recent</span>
+            <span><span class="legend-dot" style="background: #dc2626"></span>Top 3 (All Time)</span>
+            <span><span class="legend-dot" style="background: rgba(0,180,0,0.6)"></span>Sequence trend</span>
+            <span><span class="legend-dot" style="background: rgba(255,128,0,0.7)"></span>Time scatter</span>
+          </footer>
         </div>
-      </header>
-
-      <div id="status-banner" class="status-banner hidden"></div>
-
-      <ul id="games-list" class="games-list"></ul>
-
-      <footer class="legend">
-        <span><span class="legend-dot" style="background: #2563eb"></span>High score &lt; 7d</span>
-        <span><span class="legend-dot" style="background: #374151"></span>High score &lt; 90d</span>
-        <span><span class="legend-dot" style="background: #9ca3af"></span>High score 90d+</span>
-        <span>Indentation = last played recency</span>
-      </footer>
+      </section>
     </div>
 
     <div id="new-game-modal" class="modal-backdrop hidden">
@@ -47,6 +120,25 @@
           <div class="modal-actions">
             <button id="new-game-cancel" type="button">Cancel</button>
             <button class="primary" type="submit">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="rename-game-modal" class="modal-backdrop hidden">
+      <div class="modal">
+        <h2>Rename Game</h2>
+        <form id="rename-game-form">
+          <input
+            id="rename-game-name"
+            type="text"
+            placeholder="New game title"
+            autocomplete="off"
+          />
+          <div id="rename-game-feedback" class="modal-feedback"></div>
+          <div class="modal-actions">
+            <button id="rename-game-cancel" type="button">Cancel</button>
+            <button class="primary" type="submit">Save</button>
           </div>
         </form>
       </div>
