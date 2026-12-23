@@ -17,7 +17,6 @@ const state = {
 
 const appLayoutEl = document.getElementById("app-layout");
 const gamesListEl = document.getElementById("games-list");
-const summaryEl = document.getElementById("summary-pill");
 const statusBannerEl = document.getElementById("status-banner");
 const editBtn = document.getElementById("edit-btn");
 const newGameBtn = document.getElementById("new-game-btn");
@@ -292,9 +291,6 @@ function resetScoreEditor() {
 
 function renderGames() {
   gamesListEl.innerHTML = "";
-
-  const totalEvents = state.games.reduce((sum, g) => sum + (g.eventCount || 0), 0);
-  summaryEl.textContent = `${state.games.length} games · ${totalEvents} scores`;
 
   if (state.games.length === 0) {
     const empty = document.createElement("li");

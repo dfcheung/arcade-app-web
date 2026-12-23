@@ -93,6 +93,12 @@ body {
   flex-wrap: wrap;
 }
 
+.master-topbar .toolbar-actions {
+  width: 100%;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
 button,
 .btn-link {
   font: inherit;
