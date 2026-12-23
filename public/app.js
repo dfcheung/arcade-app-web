@@ -106,14 +106,29 @@ function formatDisplayDate(isoString) {
   return `${mm}/${dd}/${yyyy} ${hh}:${min}`;
 }
 
-function toDatetimeLocalValue(isoString) {
-  const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
-    `T${pad(d.getHours())}:${pad(d.getMinutes())}`
-  );
+function parseDateInputValue(value) {
+  const match = value
+    .trim()
+    .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+  if (!match) return null;
+
+  const month = Number(match[1]);
+  const day = Number(match[2]);
+  const year = Number(match[3]);
+  const hour = match[4] !== undefined ? Number(match[4]) : 0;
+  const minute = match[5] !== undefined ? Number(match[5]) : 0;
+
+  const d = new Date(year, month - 1, day, hour, minute);
+  if (
+    d.getFullYear() !== year ||
+    d.getMonth() !== month - 1 ||
+    d.getDate() !== day ||
+    d.getHours() !== hour ||
+    d.getMinutes() !== minute
+  ) {
+    return null;
+  }
+  return d;
 }
 
 function getFilterCutoffMs(filterMode) {
@@ -420,7 +435,7 @@ function renderDetail() {
         }
         state.editingEvent = ev;
         scoreInput.value = String(ev.score);
-        dateInput.value = toDatetimeLocalValue(ev.timestamp);
+        dateInput.value = formatDisplayDate(ev.timestamp);
         scoreSubmitBtn.textContent = "Set";
         scoreCancelBtn.classList.remove("hidden");
         scoreDeleteBtn.classList.remove("hidden");
@@ -567,10 +582,10 @@ scoreForm.addEventListener("submit", async (e) => {
   }
 
   let timestampIso;
-  if (dateInput.value) {
-    const parsed = new Date(dateInput.value);
-    if (Number.isNaN(parsed.getTime())) {
-      showBanner(detailBannerEl, "Invalid date/time.", true);
+  if (dateInput.value.trim()) {
+    const parsed = parseDateInputValue(dateInput.value);
+    if (!parsed) {
+      showBanner(detailBannerEl, "Invalid date/time (use MM/DD/YYYY HH:MM).", true);
       return;
     }
     timestampIso = parsed.toISOString();
